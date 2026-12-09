@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {handle} from '../worker/index.js';
+const origin='https://example.com';
+const env={PUBLIC_ORIGIN:origin,DB:{},ASSETS:{fetch:()=>new Response('asset')}};
+const request=(path,options)=>new Request(origin+path,options);
+test('guest cannot read private data',async()=>assert.equal((await handle(request('/api/data'),env)).status,401));
+test('cross-origin logout rejected',async()=>assert.equal((await handle(request('/api/auth/logout',{method:'POST',headers:{Origin:'https://evil.example'}}),env)).status,403));
+test('callback without matching state rejected',async()=>assert.equal((await handle(request('/api/auth/callback?code=abc&state=bad'),env)).headers.get('Location'),'/?auth=failed'));
+test('missing configuration fails closed',async()=>assert.equal((await handle(request('/api/auth/start'),env)).status,503));
+test('original static site remains available',async()=>assert.equal(await (await handle(request('/'),env)).text(),'asset'));
+test('guest session no token',async()=>assert.deepEqual(await (await handle(request('/api/auth/me'),env)).json(),{user:null,configured:false}));
