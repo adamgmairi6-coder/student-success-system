@@ -1,13 +1,21 @@
+
 {
- "name": "student-success-system",
- "main": "worker/index.js",
- "compatibility_date": "2026-12-07",
- "assets": {"directory":"./dist","binding":"ASSETS","run_worker_first":["/api/*"]},
- "vars": {"PUBLIC_ORIGIN":"https://student-success-system.adamgomairi48.workers.dev"}
+  "name": "student-success-system",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-07",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "PUBLIC_ORIGIN": "https://student-success-system.adamgomairi48.workers.dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "student-success-accounts",
+      "database_id": "a3dbdba4-927b-4056-8cf9-151590a808a9"
+    }
+  ]
 }
-"d1_databases": [
-  {
-    "binding": "DB",
-    "database_id": "a3dbdba4-927b-4056-8cf9-151590a808a9"
-  }
-]
