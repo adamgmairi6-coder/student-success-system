@@ -12,7 +12,7 @@
   "vars": {
     "PUBLIC_ORIGIN": "https://student-success-system12.adamgomairi48.workers.dev",
     "PAYPAL_SANDBOX_ENABLED": "true",
-    "PAYPAL_PLAN_ID": "P-REPLACE"
+    "PAYPAL_PLAN_ID": "P-8DF7886177703223SNMM42TQ"
   },
   "d1_databases": [
     {
