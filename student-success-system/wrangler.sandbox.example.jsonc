@@ -1,9 +1,9 @@
-
 {
   "name": "student-success-system12",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-07",
   "workers_dev": true,
+  "keep_vars": true,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -22,6 +22,3 @@
     }
   ]
 }
-
-
-  
