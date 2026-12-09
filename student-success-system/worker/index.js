@@ -47,7 +47,11 @@ export async function handle(req,env){
   const attempt=await env.DB.prepare('DELETE FROM oauth_attempts WHERE state_hash=? AND expires_at>? RETURNING verifier').bind(await hex(state),now()).first();
   if(!attempt)return fail();
   const response=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code,client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,redirect_uri:origin+'/api/auth/callback',grant_type:'authorization_code',code_verifier:attempt.verifier})});
-  if(!response.ok)return fail();
+  if (!response.ok) {
+  const details = await response.json().catch(() => ({}));
+  console.error('Google OAuth failed', response.status, details.error);
+  return fail();
+}
   const tokens=await response.json();
   if(typeof tokens.access_token!=='string')return fail();
   const profileResponse=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+tokens.access_token}});
