@@ -32,7 +32,7 @@ function approvalLink(s){
  const link=s.links?.find(l=>l.rel==='approve')?.href;
  if(!link)return null;
  const u=new URL(link);
- if(u.protocol!=='https:'||u.hostname!=='www.sandbox.paypal.com'||u.username||u.password||u.port)throw Error('Invalid approval URL');
+ if(u.protocol!=='https:'||u.hostname!=='www.paypal.com'||u.username||u.password||u.port)throw Error('Invalid approval URL');
  return u.href;
 }
 export function entitlement(s,transactions,at=now()){
