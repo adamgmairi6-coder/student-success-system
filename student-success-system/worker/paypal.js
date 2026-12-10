@@ -4,7 +4,15 @@ const PRICE='4.99';
 const currency='USD';
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const now=()=>Math.floor(Date.now()/1000);
-export const enabled=env=>env.PUBLIC_ORIGIN!=='https://student-success-system.adamgomairi48.workers.dev' && env.PAYPAL_SANDBOX_ENABLED==='true' && !!(env.PAYPAL_CLIENT_ID&&env.PAYPAL_CLIENT_SECRET&&env.PAYPAL_WEBHOOK_ID&&/^P-[A-Z0-9]+$/.test(env.PAYPAL_PLAN_ID||''));
+export const enabled = env =>
+  env.PAYPAL_LIVE_ENABLED === 'true' &&
+  env.PAYPAL_SANDBOX_ENABLED === 'false' &&
+  !!(
+    env.PAYPAL_CLIENT_ID &&
+    env.PAYPAL_CLIENT_SECRET &&
+    env.PAYPAL_WEBHOOK_ID &&
+    /^P-[A-Z0-9]+$/.test(env.PAYPAL_PLAN_ID || '')
+  );
 const idOK=id=>typeof id==='string'&&/^I-[A-Z0-9]+$/.test(id);
 const moneyOK=m=>m?.currency_code===currency && /^4\.99(0*)$/.test(m.value||'');
 const getRow=(env,user)=>env.DB.prepare('SELECT * FROM paypal_subscriptions WHERE user_id=?').bind(user).first();
