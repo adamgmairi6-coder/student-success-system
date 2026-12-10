@@ -21,5 +21,6 @@
       "database_name": "student-success-accounts",
       "database_id": "a3dbdba4-927b-4056-8cf9-151590a808a9"
     }
-  ]
+  ],
+  "keep_vars": true
 }
