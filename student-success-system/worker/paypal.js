@@ -104,11 +104,12 @@ export async function billing(req,env,user,path){
   return json({ok:true});
  }
  if(!user)return json({error:'Sign in required'},401);
- const row=await getRow(env,user.id);
+ let row;try{row=await getRow(env,user.id)}catch{return json({configured:false,mode:cfg.mode,status:'BILLING_DATABASE_UNAVAILABLE',premium:false},path==='/api/billing/status'?200:503)}
  if(path==='/api/billing/status'&&req.method==='GET'){
-  const t=await token(env);
-  if(!validPlan(await call(env,t,'/v1/billing/plans/'+cfg.plan)))return json({configured:false,mode:cfg.mode,status:'INVALID_PLAN',premium:false});
-  const state=row?.paypal_id?await refresh(env,row,t):{status:row?.status||'NONE',premium:false};
+  let t;try{t=await token(env)}catch{return json({configured:false,mode:cfg.mode,status:'PAYPAL_AUTH_FAILED',premium:false})}
+  let plan;try{plan=await call(env,t,'/v1/billing/plans/'+cfg.plan)}catch{return json({configured:false,mode:cfg.mode,status:'PAYPAL_PLAN_UNAVAILABLE',premium:false})}
+  if(!validPlan(plan))return json({configured:false,mode:cfg.mode,status:'INVALID_PLAN',premium:false});
+  let state;try{state=row?.paypal_id?await refresh(env,row,t):{status:row?.status||'NONE',premium:false}}catch{return json({configured:false,mode:cfg.mode,status:'SUBSCRIPTION_VERIFICATION_FAILED',premium:false})}
   return json({configured:true,mode:cfg.mode,...state});
  }
  if(path==='/api/billing/start'&&req.method==='POST'){
