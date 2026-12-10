@@ -1,5 +1,5 @@
 // Sandbox only. No live PayPal endpoint is reachable from this module.
-const API='https://api-m.sandbox.paypal.com';
+const API='https://api-m.paypal.com';
 const PRICE='4.99';
 const currency='USD';
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
