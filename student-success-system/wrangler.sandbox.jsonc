@@ -1,0 +1,25 @@
+{
+  "name": "student-success-paypal-sandbox",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-07",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "vars": {
+    "PUBLIC_ORIGIN": "https://student-success-paypal-sandbox.adamgomairi48.workers.dev",
+    "PAYPAL_LIVE_ENABLED": "false",
+    "PAYPAL_SANDBOX_ENABLED": "false"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "student-success-paypal-sandbox",
+      "database_id": "9a5bc727-8909-441f-9dd0-e20876eda3de"
+    }
+  ],
+  "keep_vars": true
+}
