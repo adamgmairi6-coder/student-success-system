@@ -12,7 +12,7 @@
   "vars": {
     "PUBLIC_ORIGIN": "https://student-success-paypal-sandbox.adamgomairi48.workers.dev",
     "PAYPAL_LIVE_ENABLED": "false",
-    "PAYPAL_SANDBOX_ENABLED": "false"
+    "PAYPAL_SANDBOX_ENABLED": "true"
   },
   "d1_databases": [
     {
