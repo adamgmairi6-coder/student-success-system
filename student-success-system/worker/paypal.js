@@ -22,7 +22,12 @@ async function token(env){
 }
 async function call(env,t,path,method='GET',body,extra={}){
  const r=await fetch(config(env).api+path,{method,headers:{Authorization:'Bearer '+t,'Content-Type':'application/json',...extra},...(body===undefined?{}:{body:JSON.stringify(body)})});
- if(!r.ok)throw Error('PayPal unavailable');return r.status===204?null:r.json();
+ if(!r.ok){
+  // Keep the provider's error category internal; never return raw errors or credentials.
+  let missing=false;if(r.status===404){try{missing=(await r.json())?.name==='RESOURCE_NOT_FOUND'}catch{}}
+  throw Object.assign(Error('PayPal unavailable'),{resourceMissing:missing});
+ }
+ return r.status===204?null:r.json();
 }
 export function validPlan(p){
  const c=p?.billing_cycles;
@@ -43,10 +48,59 @@ export function entitlement(s,transactions,at=now()){
  const settled=transactions.some(x=>x.status==='COMPLETED'&&moneyOK(x.amount_with_breakdown?.gross_amount)&&Number.isFinite(Date.parse(x.time))&&Math.abs(Date.parse(x.time)/1000-paidAt)<=300);
  return s.status==='ACTIVE'&&moneyOK(paid?.amount)&&settled&&Number.isFinite(end)&&end>at&&end<=at+32*86400&&paidAt<=at+300&&paidAt>=at-32*86400&&Number(s.billing_info?.outstanding_balance?.value)===0&&s.billing_info?.failed_payments_count===0?end:0;
 }
+const terminal=s=>['CANCELLED','EXPIRED'].includes(s);
+const recoverable=row=>row.status==='APPROVAL_PENDING'&&row.premium_until===0&&Number.isSafeInteger(row.created_at)&&now()-row.created_at>=3600&&idOK(row.paypal_id);
+const reviewState=()=>({status:'SUBSCRIPTION_REVIEW_REQUIRED',premium:false});
+const restartState=()=>({status:'CHECKOUT_RESTART_AVAILABLE',premium:false});
+const historyTable=env=>config(env).table+'_history';
+async function ensureHistory(env){
+ await env.DB.prepare('CREATE TABLE IF NOT EXISTS '+historyTable(env)+" (request_id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,paypal_id TEXT NOT NULL UNIQUE,approval_url TEXT,created_at INTEGER NOT NULL,status TEXT NOT NULL,checked_at INTEGER,premium_until INTEGER NOT NULL,archive_reason TEXT NOT NULL,archived_at INTEGER NOT NULL)").bind().run();
+}
+// A 404 alone is insufficient: the ID could be outside the current credentials' scope.
+// Require a complete, bounded merchant-wide listing (all plans and statuses) as well.
+async function missingFromMerchant(env,t,row){
+ for(let page=1;page<=10;page++){
+  const list=await call(env,t,'/v1/billing/subscriptions?'+new URLSearchParams({page_size:'20',page:String(page)}));
+  if(!Array.isArray(list?.subscriptions)||!Array.isArray(list?.links)||list.subscriptions.length>20||list.subscriptions.some(s=>!idOK(s?.id)))return false;
+  if(list.subscriptions.some(s=>s.id===row.paypal_id||s.custom_id===row.request_id))return false;
+  if(!list.links.some(l=>l?.rel==='next'))return list.subscriptions.length<20;
+ }
+ return false;
+}
+async function archive(env,row,reason){
+ // D1 batch is atomic. The compare-and-swap prevents a recently updated paid/active
+ // row from being moved. All original fields remain in the private history table.
+ await ensureHistory(env);
+ const table=config(env).table,hist=historyTable(env);
+ const guard='user_id=? AND request_id=? AND paypal_id=? AND status=? AND premium_until=? AND checked_at IS ?';
+ const args=[row.user_id,row.request_id,row.paypal_id,row.status,row.premium_until,row.checked_at??null];
+ const result=await env.DB.batch([
+  env.DB.prepare('INSERT INTO '+hist+'(request_id,user_id,paypal_id,approval_url,created_at,status,checked_at,premium_until,archive_reason,archived_at) SELECT request_id,user_id,paypal_id,approval_url,created_at,status,checked_at,premium_until,?,? FROM '+table+' WHERE '+guard).bind(reason,now(),...args),
+  env.DB.prepare('DELETE FROM '+table+' WHERE '+guard+' AND EXISTS (SELECT 1 FROM '+hist+' WHERE request_id=? AND paypal_id=?)').bind(...args,row.request_id,row.paypal_id)
+ ]);
+ return result[0].meta.changes===1&&result[1].meta.changes===1;
+}
+// Recheck archived, previously unreachable checkout attempts before starting any
+// replacement. If an old provider record reappears or cannot be checked, stop.
+async function oldAttemptsAbsent(env,t,userId){
+ await ensureHistory(env);
+ const result=await env.DB.prepare('SELECT request_id,paypal_id FROM '+historyTable(env)+" WHERE user_id=? AND archive_reason='MISSING_UNAPPROVED' ORDER BY archived_at DESC LIMIT 6").bind(userId).all();
+ if(!Array.isArray(result?.results)||result.results.length>5)return false;
+ for(const row of result.results){
+  if(!idOK(row.paypal_id))return false;
+  try{await call(env,t,'/v1/billing/subscriptions/'+row.paypal_id);return false}catch(e){if(!e.resourceMissing)return false}
+  try{if(!await missingFromMerchant(env,t,row))return false}catch{return false}
+ }
+ return true;
+}
 async function refresh(env,row,t){
  if(!row?.paypal_id)return {status:row?.status||'NONE',premium:false,approvalUrl:null};
  if(!idOK(row.paypal_id))throw Error('Invalid subscription');
- const s=await call(env,t,'/v1/billing/subscriptions/'+row.paypal_id);
+ let s;try{s=await call(env,t,'/v1/billing/subscriptions/'+row.paypal_id)}catch(e){
+  if(!e.resourceMissing)throw e;
+  if(recoverable(row)){try{if(await missingFromMerchant(env,t,row))return restartState()}catch{}}
+  return reviewState();
+ }
  if(s.id!==row.paypal_id||s.plan_id!==config(env).plan||s.custom_id!==row.request_id||s.plan_overridden===true)throw Error('Subscription mismatch');
  let until=0;
  if(s.status==='ACTIVE'){
@@ -65,12 +119,15 @@ async function create(env,user,t){
  let row=await getRow(env,user.id);
  if(row?.paypal_id){
   const state=await refresh(env,row,t);
-  if(!['CANCELLED','EXPIRED'].includes(state.status))return state;
+  if(state.status==='APPROVAL_PENDING'&&!await oldAttemptsAbsent(env,t,user.id))return {error:'An earlier PayPal checkout needs review before this checkout can resume.'};
+  if(!terminal(state.status))return state;
   // Only replace a confirmed terminal subscription, with a compare-and-swap.
-  await env.DB.prepare('DELETE FROM '+config(env).table+' WHERE user_id=? AND request_id=? AND status IN (\'CANCELLED\',\'EXPIRED\')').bind(user.id,row.request_id).run();
+  const requestId=row.request_id;row=await getRow(env,user.id);
+  if(!row||row.request_id!==requestId||!terminal(row.status)||!await archive(env,row,'VERIFIED_TERMINAL'))return {error:'Subscription changed. Refresh before retrying.'};
  }
  const plan=await call(env,t,'/v1/billing/plans/'+config(env).plan);
  if(!validPlan(plan))return {error:'PayPal plan must be exactly USD 4.99 monthly, without trials, setup fees or taxes.'};
+ if(!await oldAttemptsAbsent(env,t,user.id))return {error:'An earlier PayPal checkout needs review before a new subscription can be created.'};
  await env.DB.prepare('INSERT OR IGNORE INTO '+config(env).table+'(user_id,request_id,created_at) VALUES(?,?,?)').bind(user.id,crypto.randomUUID(),now()).run();
  row=await getRow(env,user.id);
  if(row.paypal_id)return refresh(env,row,t);
@@ -111,6 +168,17 @@ export async function billing(req,env,user,path){
   if(!validPlan(plan))return json({configured:false,mode:cfg.mode,status:'INVALID_PLAN',premium:false});
   let state;try{state=row?.paypal_id?await refresh(env,row,t):{status:row?.status||'NONE',premium:false}}catch{return json({configured:false,mode:cfg.mode,status:'SUBSCRIPTION_VERIFICATION_FAILED',premium:false})}
   return json({configured:true,mode:cfg.mode,...state});
+ }
+ if(path==='/api/billing/restart'&&req.method==='POST'){
+  // Explicit user action only. This clears the active slot after archiving;
+  // it does NOT create a subscription, cancel a PayPal agreement or charge money.
+  if(!row||!recoverable(row))return json({error:'This checkout cannot be restarted safely.'},409);
+  try{
+   const t=await token(env),plan=await call(env,t,'/v1/billing/plans/'+cfg.plan);
+   if(!validPlan(plan)||(await refresh(env,row,t)).status!=='CHECKOUT_RESTART_AVAILABLE')return json({error:'PayPal could not confirm the previous checkout is missing. No changes made.'},409);
+   if(!await archive(env,row,'MISSING_UNAPPROVED'))return json({error:'Subscription changed. Refresh before retrying.'},409);
+   return json({ok:true});
+  }catch{return json({error:'Could not verify and archive the previous checkout. No new subscription was created.'},503)}
  }
  if(path==='/api/billing/start'&&req.method==='POST'){
   const state=await create(env,user,await token(env));return json(state,state.error?409:200);

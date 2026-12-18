@@ -8,6 +8,7 @@ export default function Billing({auth,dirty}){
   if(busy)return;
   if(path==='start'&&dirty&&!confirm('You have unsaved changes. Continue to PayPal checkout?'))return;
   if(path==='cancel'&&!confirm('Cancel your subscription? Premium access ends immediately.'))return;
+  if(path==='restart'&&!confirm('Archive the old unapproved checkout? This will not charge you or start a new subscription.'))return;
   setBusy(true);setMessage('');
   try{
    const r=await fetch('/api/billing/'+path,{method:'POST'});const s=await r.json();if(!r.ok)throw Error(s.error||'Billing service unavailable.');
@@ -18,7 +19,8 @@ export default function Billing({auth,dirty}){
  if(!auth.user)return <><p className="muted small">{sandbox?'Test payments only. No real charges.':mode==='live'?'Real monthly subscription via PayPal.':'Payment setup pending.'}</p><button className="primary wide" disabled={!auth.configured} onClick={auth.login}>Sign in for Premium</button></>;
  return <div className="billing-actions">
   <p className="muted small">{sandbox?'SANDBOX ONLY · No real charges.':mode==='live'?'PAYPAL LIVE · Real monthly charges.':'Payment mode unavailable.'}</p>
-  <p role="status">{busy?'Checking PayPal…':state?.premium?'Verified Premium':state?.configured===false?(state.status==='INVALID_PLAN'?'PayPal plan must be active and exactly USD 4.99 per month.':'PayPal setup pending'):state?.status==='NONE'?'No subscription':state?.status||'Status not verified'}</p>
+  <p role="status">{busy?'Checking PayPal…':state?.premium?'Verified Premium':state?.status==='CHECKOUT_RESTART_AVAILABLE'?'An older unapproved checkout could not be found in PayPal. You can safely restart it after verification.':state?.status==='SUBSCRIPTION_REVIEW_REQUIRED'?'The previous subscription needs review before another checkout can start. No new subscription was created.':state?.configured===false?(state.status==='INVALID_PLAN'?'PayPal plan must be active and exactly USD 4.99 per month.':state.status==='SUBSCRIPTION_VERIFICATION_FAILED'?'PayPal could not verify your previous subscription. Please refresh or contact support.':'PayPal setup pending'):state?.status==='NONE'?'No subscription':state?.status||'Status not verified'}</p>
+  {state?.configured&&state.status==='CHECKOUT_RESTART_AVAILABLE'&&<button className="primary wide" disabled={busy} onClick={()=>action('restart')}>Restart old PayPal checkout</button>}
   {state?.configured&&['NONE','CANCELLED','EXPIRED','APPROVAL_PENDING','CREATING'].includes(state.status)&&<button className="primary wide" disabled={busy} onClick={()=>action('start')}>{state.status==='APPROVAL_PENDING'?'Resume PayPal checkout':sandbox?'Subscribe in PayPal Sandbox':'Subscribe with PayPal'}</button>}
   {state?.premium&&<a className="outline wide" href="/api/billing/export">Download cloud data backup</a>}
   {['ACTIVE','SUSPENDED','APPROVAL_PENDING','APPROVED'].includes(state?.status)&&<button className="outline wide" disabled={busy} onClick={()=>action('cancel')}>Cancel subscription</button>}
