@@ -1,3 +1,5 @@
+import {hasPremium,needsMembership,insights,sampleWeek} from './study.js'
+import {validStudy,isDay} from '../src/study.js'
 import {billing} from './paypal.js';
 const enc = new TextEncoder();
 const random = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2,'0')).join('');
@@ -20,7 +22,8 @@ function validData(data){
  if(!data||!Array.isArray(data.tasks)||!Array.isArray(data.grades)||data.tasks.length>300||data.grades.length>300)return false;
  const str=(x,max)=>typeof x==='string'&&x.length<=max;
  const num=x=>(typeof x==='number'||typeof x==='string')&&String(x).length<=20&&Number.isFinite(Number(x));
- return data.tasks.every(t=>t&&str(t.id,100)&&str(t.title,500)&&str(t.category,100)&&str(t.date,30)&&typeof t.done==='boolean')&&data.grades.every(g=>g&&str(g.id,100)&&num(g.score)&&num(g.weight));
+ if(data.study!==undefined&&!validStudy(data.study))return false;
+ return data.tasks.every(t=>t&&str(t.id,100)&&str(t.title,500)&&str(t.category,100)&&str(t.date,30)&&typeof t.done==='boolean'&&(t.completedOn===undefined||isDay(t.completedOn)))&&data.grades.every(g=>g&&str(g.id,100)&&num(g.score)&&num(g.weight));
 }
 export async function handle(req,env){
  const url=new URL(req.url), path=url.pathname;
@@ -28,6 +31,7 @@ export async function handle(req,env){
  if(!env.DB)return json({error:'Account service is not configured.'},503);
  const origin=env.PUBLIC_ORIGIN;
  if(!origin||url.origin!==origin)return json({error:'Invalid origin'},403);
+ if(path==='/api/study/example'&&req.method==='GET')return json(sampleWeek(new Date().toISOString().slice(0,10)));
  if(path==='/api/billing/webhook'&&req.method==='POST')return billing(req,env,null,path);
  // Browser mutations require same-origin Origin; OAuth callback is a GET with one-time state.
  if(req.method!=='GET'&&req.headers.get('Origin')!==origin)return json({error:'Invalid origin'},403);
@@ -70,20 +74,36 @@ export async function handle(req,env){
   if(validToken(token))await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await hex(token)).run();
   return json({ok:true},200,{'Set-Cookie':cookie('sss_session','',0)});
  }
- if(path==='/api/data'){
+ if(path==='/api/data'||path==='/api/study/insights'){
   const user=await session(req,env);
   if(!user)return json({error:'Sign in required'},401);
+  const compute=path==='/api/study/insights';
+  if(compute&&req.method!=='POST')return json({error:'Expected POST'},405);
   if(req.method==='GET'){
    const row=await env.DB.prepare('SELECT data,updated_at FROM student_data WHERE user_id=?').bind(user.id).first();
    return json({data:row?JSON.parse(row.data):null,version:row?.updated_at??0});
   }
-  if(req.method==='PUT'){
+  if(req.method==='PUT'||compute){
    if(!req.headers.get('Content-Type')?.startsWith('application/json'))return json({error:'Expected JSON'},415);
    const reader=req.body?.getReader();if(!reader)return json({error:'Missing body'},400);
-   const chunks=[];let size=0;while(true){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>65536){await reader.cancel();return json({error:'Data too large'},413)}chunks.push(value)}
+   const chunks=[];let size=0;while(true){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>786432){await reader.cancel();return json({error:'Workspace exceeds 768 KB. Shorten notes or remove unused cards.'},413)}chunks.push(value)}
    const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
    let body;try{body=JSON.parse(new TextDecoder().decode(bytes))}catch{return json({error:'Invalid JSON'},400)}
-   if(!validData(body.data)||!Number.isSafeInteger(body.version)||body.version<0)return json({error:'Invalid data'},400);
+   if(body?.account!==undefined&&body.account!==user.id)return json({error:'Your account changed. Reload before saving.'},409);
+   if(!validData(body?.data))return json({error:'Check workspace entries and limits.'},400);
+   if(compute){
+    if(!body.data.study||!isDay(body.day)||Math.abs(Date.now()-Date.parse(body.day))>2*86400000)return json({error:'Check your device date.'},400);
+    if(!await hasPremium(env,user))return json({error:'Verified Premium required.'},403);
+    const clock=body.clockMinutes??0;
+    if(!Number.isInteger(clock)||clock<0||clock>1439)return json({error:'Invalid clock'},400);
+    return json(insights(body.data,body.day,clock));
+   }
+   if(!Number.isSafeInteger(body.version)||body.version<0)return json({error:'Invalid data'},400);
+   const previous=await env.DB.prepare('SELECT data,updated_at FROM student_data WHERE user_id=?').bind(user.id).first();
+   if((previous?.updated_at??0)!==body.version)return json({error:'Data changed on another device. Reload before saving.'},409);
+   const original=previous?JSON.parse(previous.data).study:null;
+   if(original&&!body.data.study)return json({error:'Refresh your app before saving to preserve study records.'},409);
+   if(body.data.study&&needsMembership(body.data.study,original)&&!await hasPremium(env,user))return json({error:'Refresh your Premium membership to sync these changes.'},403);
    const version=Math.max(Date.now(),body.version+1);
    const result=await env.DB.prepare('INSERT INTO student_data(user_id,data,updated_at) SELECT ?,?,? WHERE ?=0 OR EXISTS(SELECT 1 FROM student_data WHERE user_id=? AND updated_at=?) ON CONFLICT(user_id) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at WHERE student_data.updated_at=?').bind(user.id,JSON.stringify(body.data),version,body.version,user.id,body.version,body.version).run();
    if(!result.meta.changes)return json({error:'Data changed on another device. Reload before saving.'},409);

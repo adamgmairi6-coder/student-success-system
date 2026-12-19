@@ -1,9 +1,19 @@
 import React,{useEffect,useState} from 'react';
-export default function Billing({auth,dirty}){
+export function useBilling(auth,dirty){
  const [state,setState]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const mode=state?.mode; const sandbox=mode==='sandbox';
- const refresh=async()=>{setBusy(true);try{const r=await fetch(auth.user?'/api/billing/status':'/api/billing/config',{cache:'no-store'});if(!r.ok)throw Error('Could not verify subscription. Try again.');setState(await r.json());setMessage('')}catch(e){setState(null);setMessage(e.message)}finally{setBusy(false)}};
- useEffect(()=>{refresh()},[auth.user?.id]);
+ const [checking,setChecking]=useState(true)
+ const refresh=async(signal)=>{setBusy(true);try{const r=await fetch(auth.user?'/api/billing/status':'/api/billing/config',{cache:'no-store',signal});if(!r.ok)throw Error('Could not verify subscription. Try again.');const value=await r.json();if(signal?.aborted)return;setState(value);setMessage('')}catch(e){if(signal?.aborted)return;setState(null);setMessage(e.message)}finally{if(!signal?.aborted){setBusy(false);setChecking(false)}}};
+ useEffect(()=>{
+   const controller=new AbortController()
+   refresh(controller.signal)
+   return ()=>controller.abort()
+ },[auth.user?.id])
+ useEffect(()=>{
+   if(!state?.premium||busy)return
+   const t=setTimeout(()=>refresh(),Math.min(300000,Math.max(1000,state.premiumUntil*1000-Date.now())))
+   return ()=>clearTimeout(t)
+ },[state,busy])
  async function action(path){
   if(busy)return;
   if(path==='start'&&dirty&&!confirm('You have unsaved changes. Continue to PayPal checkout?'))return;
@@ -16,6 +26,10 @@ export default function Billing({auth,dirty}){
    await refresh();
   }catch(e){setMessage(e.message);setState(null)}finally{setBusy(false)}
  }
+ return {state,busy,message,checking,mode,sandbox,refresh:()=>refresh(),action}
+}
+export default function Billing({auth,billing}){
+ const {state,busy,message,mode,sandbox,refresh,action}=billing
  if(!auth.user)return <><p className="muted small">{sandbox?'Test payments only. No real charges.':mode==='live'?'Real monthly subscription via PayPal.':'Payment setup pending.'}</p><button className="primary wide" disabled={!auth.configured} onClick={auth.login}>Sign in for Premium</button></>;
  return <div className="billing-actions">
   <p className="muted small">{sandbox?'SANDBOX ONLY · No real charges.':mode==='live'?'PAYPAL LIVE · Real monthly charges.':'Payment mode unavailable.'}</p>
