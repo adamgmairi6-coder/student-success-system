@@ -172,7 +172,7 @@
   .stat>span{padding:6px}
   .stat small{font-size:10px}
   .feature-ribbon{padding-inline:10px;gap:10px}
-  .feature-ribbon>div{font-size:11px}
+  .feature-ribbon>button{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){.primary{transition:none}}
 .gate-options{display:grid;gap:12px;flex-shrink:0;margin-left:auto;justify-items:center}

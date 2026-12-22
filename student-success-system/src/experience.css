@@ -1,0 +1,382 @@
+/* Sticky glass navigation. Keep the menu opaque enough to read over the cards. */
+html { scroll-padding-top: 90px }
+.app {
+  --glass: #1b1030e8;
+  --glass-stroke: #e0bbff25;
+  --nav-text: #e3d8f6;
+  --nav-active: #ddbaff;
+  --mist: #bb77ff27;
+  --dock-space: 0px;
+  --purple-ink: #6c2ebe;
+}
+.app.light {
+  --glass: #fcfaffed;
+  --glass-stroke: #63358226;
+  --nav-text: #4b3b63;
+  --nav-active: #6224be;
+  --mist: #9341f523;
+}
+.topbar, .mobile-dock {
+  background: var(--glass);
+  color: var(--ink);
+  backdrop-filter: saturate(155%) blur(20px);
+  -webkit-backdrop-filter: saturate(155%) blur(20px);
+  border-color: var(--glass-stroke);
+}
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  box-shadow: 0 6px 26px -14px #10062845;
+}
+.topbar .icon-button { border-radius: 10px }
+.topbar .icon-button:hover { background: #ad81f529 }
+.motion-toggle { color: var(--nav-text) }
+.nav button { color: var(--nav-text); position: relative }
+.nav button:hover, .nav .nav-current { color: var(--nav-active) }
+@media (min-width: 961px) {
+  .nav .nav-current::after {
+    content: "";
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    bottom: -2px;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg,#a776fc,#d871fa);
+  }
+}
+@media (min-width: 961px) and (max-width: 1120px) {
+  .topbar { gap: 10px; padding-inline: 2.6vw }
+  .head-actions { gap: 4px }
+  .nav { gap: 13px }
+}
+.mobile-dock { display: none }
+
+/* Atmospheric ribbons above the hero background but below the grid and content. */
+.aurora, .hero::after {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+}
+.hero::after {
+  z-index: -3;
+  content: "";
+  opacity: 0;
+  background: radial-gradient(ellipse at 78% 65%, #dcc4ff, transparent 66%), #f7f4ff;
+}
+.aurora {
+  z-index: -2;
+  overflow: hidden;
+  mask-image: linear-gradient(100deg, #0002, #0007 32%, #000 61%);
+}
+.aurora i {
+  position: absolute;
+  width: 88%;
+  height: 112%;
+  left: 24%;
+  top: 11%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, transparent 53%, #8544fc66 61%, #c180ff91 65%, #8751fa4d 68%, transparent 71%);
+  transform: rotate(-19deg);
+  filter: blur(14px);
+  animation: northern-lights 14s ease-in-out infinite alternate;
+}
+.aurora i:nth-child(2) {
+  top: -38%;
+  left: 32%;
+  height: 140%;
+  filter: blur(22px);
+  background: radial-gradient(ellipse, transparent 40%, #773aff66 54%, #8383ff99 62%, transparent 70%);
+  animation-duration: 18s;
+  animation-delay: -10s;
+  animation-direction: alternate-reverse;
+}
+.aurora i:nth-child(3) {
+  width: 66%;
+  height: 74%;
+  top: 55%;
+  left: 38%;
+  filter: blur(9px);
+  background: radial-gradient(ellipse, transparent 56%, #d37bfc73 63%, #b565ff45 67%, transparent 70%);
+  animation-delay: -6s;
+}
+@keyframes northern-lights {
+  0% { transform: translate3d(-5%,3%,0) rotate(-17deg) scaleY(.91) }
+  55% { transform: translate3d(4%,-2%,0) rotate(-26deg) scaleY(1.06) }
+  100% { transform: translate3d(8%,6%,0) rotate(-9deg) scaleY(.84) }
+}
+.light .hero::after { opacity: 1 }
+.light .hero::before { background-image: linear-gradient(90deg,#7247a91c 1px,transparent 1px),linear-gradient(0deg,#7247a91c 1px,transparent 1px) }
+.light .aurora { opacity: .48 }
+.light .hero { color: #221439 }
+.light .hero h1 span { background-image: linear-gradient(110deg,#7731c4,#6c32bf 55%,#603dc7) }
+.light .hero-copy > p, .light .hero-notes { color: #554568 }
+.light .hero .eyebrow { background-color: #eee2ff; border-color: #d6bef5; color: #57248d }
+.light .hero .eyebrow svg, .light .hero-notes svg { color: #7b3ec9 }
+.light .hero-buttons .outline { border-color: #ab8bd3; background-color: #ffffff80 }
+.light .hero-buttons .outline:hover { background-color: white }
+.light .hero-preview::before { opacity: .63 }
+.light .preview-shell { box-shadow: 0 1px 0 #ffeaff,0 5px 0 #8d5ccc,0 7px 0 #6436a3,0 32px 60px -8px #6c419b4f }
+.light .sidebar { color: var(--ink); background-color: #f0e9fb; border-right: 1px solid var(--stroke) }
+.light .sidebar button { color: #533867 }
+.light .sidebar button:hover, .light .sidebar .selected { color: white }
+.light .side-footer, .light .side-caption { color: #665477; border-color: #cdc0e0 }
+.light .donut { background: conic-gradient(#8d42e4 var(--progress), #e6dcf4 0) }
+.light footer { background-color: #ece5f7; color: #5d4c6c }
+.light .feature-ribbon { background-color: #fff; color: #38234c; border-color: #e5d8fa }
+.light .feature-ribbon svg { color: #7633bf }
+.light .bottom-sections { background: linear-gradient(120deg,#fbfaff,#ebe2fe) }
+
+/* Two independent preview modes. Only sample rows can be changed here. */
+.preview-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.35em;
+}
+.preview-heading p { font-size: 1.07em; margin: 0; color: var(--muted-text) }
+.preview-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 3px;
+  background: #e9defb;
+  border-radius: 10px;
+}
+.preview-switch button {
+  border-radius: 8px;
+  padding: 7px 11px;
+  font-weight: 650;
+  color: #543c77;
+  min-height: 30px;
+}
+.preview-switch button[aria-pressed="true"] {
+  background: #fff;
+  color: #652bb7;
+  box-shadow: 0 2px 6px #5020861f;
+}
+.preview-switch button:hover { color: #6e26c8 }
+.preview-card.preview-plan:has(.try-task) { gap: 0 }
+.preview-plan:has(.try-task) b { margin-bottom: 6px }
+.try-task {
+  color-scheme: light;
+  cursor: pointer;
+  min-height: 32px;
+  padding: 5px 2px;
+  gap: 7px;
+}
+.try-task:hover { color: #6227bc; background: #f9f6ff }
+.try-task input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  flex: none;
+  accent-color: #087961;
+  cursor: pointer;
+}
+.try-task input:checked + span { color: #6e627f; text-decoration: line-through }
+.preview-links {
+  display: flex;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 5px;
+  gap: 5px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.preview-links button { min-height: 26px }
+.preview-ring strong, .donut span { font-variant-numeric: tabular-nums }
+.preview-ring strong { font-size: 2.13em }
+@media (max-width: 540px) {
+  .preview-heading { gap: 10px; margin-bottom: 12px }
+  .preview-switch { width: 100% }
+  .preview-switch button { flex: 1; font-size: 12px; min-height: 34px; text-align: center }
+  .try-task { min-height: 39px }
+  .preview-links button { min-height: 34px }
+  .preview-ring strong { font-size: 1.9em }
+}
+
+/* Surface lighting stays inside the hovered card and never intercepts a click. */
+:is(.stat,.panel,.quick-grid button,.price-card,.preview-card,.preview-stats > div,.preview-small button) {
+  position: relative;
+}
+[data-glow]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(circle 155px at var(--glow-x) var(--glow-y), var(--mist), transparent);
+}
+.preview-shell, .price-card:not(.premium) { --mist: #9254ff21 }
+.feature-ribbon { gap: 8px; padding: 16px 3.5vw }
+.feature-ribbon > button {
+  min-height: 46px;
+  justify-content: center;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  border-radius: 12px;
+  padding: 8px;
+}
+.feature-ribbon > button:hover { background: #aa74ff19; border-color: #ae75ff54 }
+.bottom-sections { gap: 4vw }
+.bottom-sections h2 { line-height: 1.17; text-wrap: balance; margin: 0 0 22px }
+.bottom-sections h2 span { color: var(--purple-ink) }
+.bottom-sections .benefits svg { color: #117657 }
+.price-card { border-radius: 21px; padding: clamp(19px,2vw,29px) }
+.price-card .price { font-size: 36px; letter-spacing: -.045em }
+.price-card .price small { letter-spacing: normal }
+.price-card .tick { font-size: 13px }
+.price-card:not(.premium) .tick svg { color: #047956 }
+.price-card:not(.premium) > p { color: #665474 }
+.page .pricing-grid { max-width: 840px }
+.price-card .pill { line-height: 1.4; background-color: #7231cc }
+@property --rim-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false }
+.price-card.premium {
+  border: 2px solid transparent;
+  background: linear-gradient(150deg,#361750, #24133e 65%) padding-box,
+    conic-gradient(from var(--rim-angle,0deg),#8935ed,#ce8bff 18%,#f9eaff 24%,#9a46f7 37%,#6f43de 58%,#e6bcff 72%,#a648f6 85%,#8935ed) border-box;
+  box-shadow: 0 12px 38px #6523b337, 0 0 21px #ac53ff40;
+  animation: travel-border 9s linear infinite;
+}
+@keyframes travel-border { to { --rim-angle: 360deg } }
+.price-card.premium .muted { color: #e3cfef }
+.price-card.premium .outline { border-color: #b69ace }
+.price-card .billing-actions .wide { margin-top: 6px }
+.price-card .billing-actions p { min-height: 0; margin: 4px 0; line-height: 1.55 }
+
+/* Completion feedback does not move the page or take keyboard focus. */
+.completion-region {
+  pointer-events: none;
+  position: fixed;
+  z-index: 42;
+  bottom: calc(var(--dock-space) + 25px);
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
+}
+.completion-toast {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 26px);
+  padding: 14px 21px;
+  border-radius: 20px;
+  color: white;
+  background: linear-gradient(110deg,#36195f,#5a2a98);
+  border: 1px solid #ce9fff;
+  box-shadow: 0 10px 32px #1a00284d;
+  font-size: 15px;
+}
+.completion-toast svg { flex-shrink: 0; color: #ffdc84 }
+.completion-toast span { display: block; font-size: 13px; color: #f3eaff; margin-top: 4px }
+.confetti { display: none; position: absolute; inset: 0; z-index: -1 }
+.confetti i {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 6px;
+  height: 10px;
+  border-radius: 2px;
+  opacity: 0;
+  background: #cb92ff;
+  --angle: calc((var(--i) - 7.5) * 10deg);
+  --reach: 145px;
+  animation: celebrate .95s ease-out forwards;
+}
+.confetti i:nth-child(2n) { --reach: 106px; background: #ffbd54; animation-delay: .09s }
+.confetti i:nth-child(3n) { background: #4de0c3 }
+.confetti i:nth-child(5n) { background: #fd8fc5 }
+@keyframes celebrate {
+  0% { opacity: 0; transform: rotate(var(--angle)) translateY(-10px) }
+  30% { opacity: 1 }
+  100% { opacity: 0; transform: rotate(var(--angle)) translateY(calc(-1 * var(--reach))) rotate(390deg) }
+}
+@keyframes reveal-card {
+  from { opacity: .35; transform: translateY(15px) }
+  to { opacity: 1; transform: translateY(0) }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app[data-still="false"] .entered, .app[data-still="false"] .completion-toast {
+    animation: reveal-card .53s cubic-bezier(.2,.7,.2,1);
+  }
+  .app[data-still="false"] .price-card.premium.entered {
+    animation: travel-border 9s linear infinite, reveal-card .63s ease-out;
+  }
+  .app[data-still="false"] .confetti { display: block }
+  .app[data-still="false"], .app[data-still="false"] :is(.topbar,.nav button,.mobile-dock,.hero,.hero-copy > p,.hero-notes,.hero .eyebrow,.panel,.stat,.sidebar,.feature-ribbon,footer,.donut span,.quick-grid button) {
+    transition: color .28s ease, background-color .32s ease, border-color .3s ease;
+  }
+  .app[data-still="false"] :is(.aurora,.hero-preview::before,.hero::after) { transition: opacity .32s ease }
+}
+.app[data-still="true"] :is(.preview-shell,.preview-card,.preview-stats > div,.preview-small button,.primary) {
+  transform: none;
+  transition: none;
+}
+.app[data-still="true"] :is(.aurora i,.price-card.premium) { animation: none }
+@media (prefers-reduced-motion: reduce) {
+  .aurora i, .price-card.premium { animation: none }
+  .motion-toggle { display: none }
+}
+
+/* A five-stop mobile dock leaves room for form controls and the iOS home indicator. */
+@media (max-width: 960px) {
+  html { scroll-padding-top: 80px; scroll-padding-bottom: calc(86px + env(safe-area-inset-bottom)) }
+  .app { --dock-space: calc(66px + env(safe-area-inset-bottom)); padding-bottom: var(--dock-space) }
+  .mobile-dock {
+    display: grid;
+    grid-template-columns: repeat(5,minmax(0,1fr));
+    position: fixed;
+    z-index: 25;
+    inset: auto 0 0;
+    padding: 5px max(5px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));
+    border-top: 1px solid var(--glass-stroke);
+    box-shadow: 0 -6px 25px #13032812;
+  }
+  .mobile-dock button {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    min-height: 55px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--nav-text);
+    font-size: clamp(9px,2.5vw,12px);
+    font-weight: 600;
+    padding: 4px 0;
+  }
+  .mobile-dock button[aria-current="page"] { color: var(--nav-active); background-color: #b080ff24 }
+  .app:has(input:not([type=checkbox],[type=radio]):focus,textarea:focus,select:focus) .mobile-dock { display: none }
+  .nav.active { max-height: calc(100dvh - 68px - var(--dock-space)); overscroll-behavior: contain }
+  .light .nav.active { background: #faf7ff }
+  .nav.active .nav-current { padding-left: 10px; background: #ae79ff26; border-radius: 9px }
+  .workspace { min-height: calc(100dvh - 130px - var(--dock-space)) }
+  .aurora { mask-image: linear-gradient(180deg, #0002, #0008 40%, #000 66%) }
+  .aurora i { width: 140%; height: 70%; left: -20%; top: 33% }
+  .aurora i:nth-child(2) { left: -17%; top: 32%; height: 80% }
+  .aurora i:nth-child(3) { left: 4%; top: 46%; width: 112%; height: 50% }
+}
+@media (max-width: 720px) {
+  .feature-ribbon > button { justify-content: flex-start; font-size: 12px; gap: 8px }
+  .feature-ribbon { padding: 14px; gap: 2px 6px }
+  .feature-ribbon svg { width: 19px }
+  .bottom-sections { gap: 42px; padding-block: 44px }
+  .hero-buttons .outline { color: inherit }
+  .topbar .icon-button { padding: 7px }
+}
+@media (max-width: 380px) {
+  .feature-ribbon { padding-inline: 7px }
+  .feature-ribbon > button { font-size: 11px; gap: 6px; padding-inline: 4px }
+  .topbar .icon-button { padding-inline: 5px }
+  .head-actions .outline,.head-actions .login { padding-inline: 6px }
+  .topbar { padding-inline: 8px }
+}
