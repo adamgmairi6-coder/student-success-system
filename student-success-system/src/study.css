@@ -12,15 +12,13 @@
 .workspace-main .link-button,.workspace-main .result-value,.workspace-main .stat>span{color:var(--accent)}
 .topbar{position:relative;z-index:5}
 .bottom-sections{grid-template-columns:2fr 3fr}
-.hero{grid-template-columns:minmax(0,39fr) minmax(0,61fr)}
 .price-card.premium .outline{color:white}
 .price-card .tick{line-height:1.45}
 .price-card .pill{position:static;float:right;margin-bottom:8px}
 .price-card .price{clear:both}
 .auth-banner .outline{padding:8px 12px}
 .auth-banner span:empty{display:none}
-.preview-main,.preview-grid,.preview-card,.task div,.panel,.study-layout>*,.line-form>*,.spread>*,.actions>*,.block-row>*,.bottom-sections>*,.stat>div{min-width:0}
-.preview-grid{grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr))}
+.task div,.panel,.study-layout>*,.line-form>*,.spread>*,.actions>*,.block-row>*,.bottom-sections>*,.stat>div{min-width:0}
 .study-layout{display:grid;grid-template-columns:minmax(265px,2fr) minmax(0,3fr);gap:18px;align-items:start}
 .copilot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .tools small,.quick-grid small,.section-title small{font-size:12px;color:var(--muted);display:block;line-height:1.5}
@@ -114,7 +112,7 @@
 .premium-intro .study-icon{padding:14px;border-radius:15px;background:var(--soft)}
 .premium-intro button{margin-left:auto;flex-shrink:0}
 @media(max-width:1100px){
-  .hero,.bottom-sections{grid-template-columns:minmax(0,1fr)}
+  .bottom-sections{grid-template-columns:minmax(0,1fr)}
   .workspace-main{padding:28px 22px}
   .workspace{grid-template-columns:195px minmax(0,1fr)}
   .sidebar{padding-inline:10px}
@@ -145,7 +143,6 @@
   .sign-label,.login svg{display:none}
   .sign-mini{display:inline}
   .head-actions .outline,.head-actions .login{display:flex;white-space:nowrap;padding:9px;font-size:12px}
-  .preview-grid,.pricing-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .pricing-grid{grid-template-columns:minmax(0,1fr)}
   .workspace-main{padding:24px 14px}
   .workspace-top{gap:8px;flex-wrap:wrap}
@@ -174,8 +171,6 @@
   .topbar .brand svg{width:22px}
   .stat>span{padding:6px}
   .stat small{font-size:10px}
-  .preview-rail{display:none}
-  .preview-shell{grid-template-columns:minmax(0,1fr)}
   .feature-ribbon{padding-inline:10px;gap:10px}
   .feature-ribbon>div{font-size:11px}
 }

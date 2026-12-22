@@ -1,9 +1,10 @@
+import DashboardPreview from './DashboardPreview.jsx'
 import Billing,{useBilling} from './Billing.jsx'
 import {Exams,Habits,Planner,Alerts,Report,Forecast,QuickLinks} from './StudyTools'
 import {Cards,Copilot,SampleWeek} from './Practice'
 import {useToday,useCloud,useFocus,useInsights} from './useWorkspace'
 import {uid,emptyStudy,dateKey,shift,streak,logStudy} from './study'
-import {Layers,Bell,ChartNoAxesColumn,BookOpenCheck,Pencil} from 'lucide-react'
+import {Layers,Bell,ChartNoAxesColumn,BookOpenCheck,Pencil,Rocket} from 'lucide-react'
 import Auth from './Auth.jsx';
 import React,{useEffect,useMemo,useState} from 'react';
 import {GraduationCap,CheckCircle2,CalendarDays,BookOpen,BarChart3,Bot,Timer,Flame,Plus,Trash2,ArrowRight,Moon,Sun,Target,Menu,X,Lock,ChevronRight,ChartColumnIncreasing} from 'lucide-react';
@@ -73,10 +74,10 @@ return <div className={theme==='light'?'app light':'app'}>
   <nav className={mobile?'nav active':'nav'}>{['Home',...items.map(([name])=>name),'Pricing'].map(x=><button className={(view===x?'nav-current ':'')+(['Home','Dashboard','Planner','Tasks','Grades','Focus','Pricing'].includes(x)?'':'menu-extra')} onClick={()=>go(x)} key={x}>{x}</button>)}</nav><div className="head-actions"><button className="icon-button" aria-label="Toggle theme" onClick={()=>setTheme(x=>x==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={19}/>:<Moon size={19}/>}</button>{auth.user?<button className="outline" onClick={()=>{if(!dirty||confirm("Unsaved changes will be lost. Sign out?"))auth.logout()}}>Sign out</button>:<button className="primary login" disabled={!auth.configured} onClick={auth.login}><span className="sign-label">Sign in / Sign up</span><span className="sign-mini">Sign in</span> <ArrowRight size={16}/></button>}<button className="icon-button mobile-toggle" onClick={()=>setMobile(!mobile)} aria-label="Menu" aria-expanded={mobile}>{mobile?<X/>:<Menu/>}</button></div></header>{auth.error&&<p className="auth-banner" role="status">{auth.error}</p>}{auth.user&&
   <div className="auth-banner"><span>{auth.user.name} · {dirty?"Unsaved changes":premium?"Premium · Saved":"Saved to cloud"}</span><button className="outline" disabled={saving||!dirty} onClick={save}>{saving?"Saving…":"Save to cloud"}</button><span role="status">{syncMessage}</span></div>}{view==='Home'?<>
   <section className="hero">
-  <div className="hero-copy"><div className="eyebrow">🚀 YOUR ALL-IN-ONE STUDENT WORKSPACE</div><h1>Your Academic Life.<br/><span>Organized. Smarter.<br/>Stress-Free.</span></h1><p>Plan your classes, track assignments, and see exactly what matters next. One beautifully organized place for every student.</p>
+  <div className="hero-copy"><div className="eyebrow"><Rocket size={15} aria-hidden="true"/> YOUR ALL-IN-ONE STUDENT WORKSPACE</div><h1>Your Academic Life.<br/><span>Organized. Smarter.<br/>Stress-Free.</span></h1><p>Plan your classes, track assignments, and see exactly what matters next. One beautifully organized place for every student.</p>
   <div className="hero-buttons"><button className="primary" onClick={()=>go('Dashboard')}>{auth.user?'Open dashboard':'Explore free demo'} <ArrowRight size={18}/></button><button className="outline" onClick={()=>go('Planner')}>See planner <ChevronRight size={18}/></button></div>
-  <div className="hero-notes">✓ Plan &nbsp; ✓ Study &nbsp; ✓ Track &nbsp; ✓ Improve</div></div>
-  <div className="hero-preview"><DashboardPreview tasks={tasks} percent={percent} go={go}/></div></section>
+  <div className="hero-notes">{['Plan','Study','Track','Improve'].map(x=><span key={x}><CheckCircle2 size={15}/>{x}</span>)}</div></div>
+  <DashboardPreview tasks={tasks} percent={percent} go={go}/></section>
   <div className="feature-ribbon">{[[Bot,'Study Copilot'],[CalendarDays,'Smart Planner'],[BarChart3,'Grade Calculator'],[BookOpen,'Exam prep'],[Target,'Focus Mode'],[Layers,'Flashcards']].map(([Icon,label])=><div key={label}><Icon size={24}/><span>{label}</span></div>)}</div>
   <section className="bottom-sections"><div><h2>Everything in one <span>student workspace</span></h2><p>No more scattered to-do lists and missed deadlines. Try your first dashboard free.</p><div className="benefits">{['Plan your week around deadlines','Track tasks without the clutter','Calculate weighted grades','Keep your focus time intentional'].map(t=><div key={t}><CheckCircle2 size={18}/>{t}</div>)}</div><button className="outline" onClick={()=>go('Tasks')}>Try task tracker <ArrowRight size={16}/></button></div><div><h2>Simple & <span>student-friendly</span> pricing</h2>{plans}</div></section></>:view==='Pricing'?
   <main className="page"><h1>Pricing that makes sense.</h1><p>Start free. Premium subscriptions renew monthly through PayPal.</p>{plans}</main>:
@@ -105,16 +106,5 @@ return <div className={theme==='light'?'app light':'app'}>
   <footer><span>© Student Success System</span><span>PayPal subscriptions · Google accounts · Guest demo available</span></footer></div>}
 function Stat({icon:Icon,value,label}){return <div className="stat"><span><Icon size={21}/></span><div><strong>{value}</strong><small>{label}</small></div></div>}
 function TaskList({tasks,toggle,remove,edit}){return <div className="task-list">{tasks.length?tasks.map(t=><div className="task" key={t.id}><input type="checkbox" checked={t.done} onChange={()=>toggle(t.id)} aria-label={'Complete '+t.title}/><div className={t.done?'struck':''}><strong>{t.title}</strong><small>{t.category}{t.date?' · '+t.date:''}</small></div>{edit&&<button className="icon-button" onClick={()=>edit(t)} aria-label={'Edit '+t.title}><Pencil size={16}/></button>}{remove&&<button className="icon-button" onClick={()=>remove(t.id)} aria-label={'Delete '+t.title}><Trash2 size={16}/></button>}</div>):<p className="muted">No tasks here yet.</p>}</div>}
-function DashboardPreview({tasks,percent,go}){return <div className="preview-shell">
-  <div className="preview-rail"><GraduationCap size={26}/><span>Dashboard</span><span>Planner</span><span>Tasks</span><span>Grades</span><span>Focus</span><span className="rail-bottom">✦ Premium</span></div>
-  <div className="preview-main"><h3>Good morning, student 👋</h3><p>Let's make today productive.</p>
-  <div className="preview-stats"><div><CalendarDays size={17}/> This week<br/><b>{tasks.length} tasks</b></div><div><BarChart3 size={17}/> Progress<br/><b>{percent}%</b></div><div><Flame size={17}/> Focus<br/><b>Build a habit</b></div></div>
-  <div className="preview-grid">
-  <div className="preview-card"><b>Today's plan</b>{tasks.slice(0,3).map(t=>
-  <div className="preview-task" key={t.id}><span className={t.done?'checked':''}>✓</span>{t.title}</div>)}<button onClick={()=>go('Tasks')}>Open tasks →</button></div>
-  <div className="preview-card"><b>Study progress</b>
-  <div className="preview-percent">{percent}%</div><div className="progress-track"><div style={{width:percent+'%'}}/></div><small>Task completion</small></div>
-  <div className="preview-card"><b>AI Copilot ✨</b><p>Smart study assistance</p><small>Notes to cards</small></div></div>
-  <div className="preview-small"><div>📚 Exam preparation<br/><small>Build good habits</small></div><div>🎯 Grade calculator<br/><small>Set a realistic target</small></div></div></div></div>}
 export default App;
 
