@@ -33,6 +33,8 @@ export function watchPreview(stage, screen) {
   }
   function move(event) {
     if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return
+    // Keep small click targets under the pointer instead of tilting them away.
+    if (event.target.closest?.('.preview-switch, .preview-links, .try-task, .preview-rail button')) return
     pointer = { x: event.clientX, y: event.clientY }
     schedule()
   }

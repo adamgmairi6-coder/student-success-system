@@ -59,6 +59,10 @@ test('frames are coalesced, touch scroll stays native, reduced motion and unmoun
   assert.match(rest, /^rotateX/)
   move('touch')
   assert.equal(frames.size, 0)
+  hero.closest = selectors => selectors.includes('.preview-switch') ? hero : null
+  move('mouse')
+  assert.equal(frames.size, 0, 'the mode control must not move away from a click')
+  hero.closest = () => null
   move('mouse')
   move('mouse')
   window.dispatchEvent(new Event('scroll'))

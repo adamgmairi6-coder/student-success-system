@@ -232,6 +232,13 @@ html { scroll-padding-top: 90px }
 .price-card .price small { letter-spacing: normal }
 .price-card .tick { font-size: 13px }
 .price-card:not(.premium) .tick svg { color: #047956 }
+.price-card:not(.premium) { display: flex; flex-direction: column }
+.price-card:not(.premium) .tick:last-of-type { margin-bottom: 24px }
+.price-card:not(.premium) .wide { margin-top: auto }
+.price-card.premium > p.muted { min-height: 0; margin-block: 14px 0 }
+@media (min-width: 721px) {
+  .price-card:not(.premium) .tick { margin-top: 19px }
+}
 .price-card:not(.premium) > p { color: #665474 }
 .page .pricing-grid { max-width: 840px }
 .price-card .pill { line-height: 1.4; background-color: #7231cc }
