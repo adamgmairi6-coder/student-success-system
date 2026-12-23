@@ -5,4 +5,5 @@ import './styles.css';
 import './study.css';
 import './home.css';
 import './experience.css';
+import './world.css';
 createRoot(document.getElementById('root')).render(<React.StrictMode><App/></React.StrictMode>);

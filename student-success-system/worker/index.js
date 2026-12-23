@@ -1,3 +1,4 @@
+import {premiumArt} from '../src/world.js'
 import {hasPremium,needsMembership,insights,sampleWeek} from './study.js'
 import {validStudy,isDay} from '../src/study.js'
 import {billing} from './paypal.js';
@@ -31,6 +32,16 @@ export async function handle(req,env){
  if(!env.DB)return json({error:'Account service is not configured.'},503);
  const origin=env.PUBLIC_ORIGIN;
  if(!origin||url.origin!==origin)return json({error:'Invalid origin'},403);
+ // /api/* runs before static assets. Keep subscription-only art out of shared caches.
+ if(premiumArt.has(path)){
+  if(req.method!=='GET')return json({error:'Expected GET'},405);
+  const user=await session(req,env);
+  if(!user)return json({error:'Sign in required'},401);
+  if(!await hasPremium(env,user))return json({error:'Verified Premium required.'},403);
+  const image=await env.ASSETS.fetch(new Request(origin+path));
+  if(!image.ok||!image.headers.get('Content-Type')?.startsWith('image/webp'))return json({error:'Scene unavailable.'},404);
+  return new Response(image.body,{headers:{...headers,'Content-Type':'image/webp','Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'}});
+ }
  if(path==='/api/study/example'&&req.method==='GET')return json(sampleWeek(new Date().toISOString().slice(0,10)));
  if(path==='/api/billing/webhook'&&req.method==='POST')return billing(req,env,null,path);
  // Browser mutations require same-origin Origin; OAuth callback is a GET with one-time state.
