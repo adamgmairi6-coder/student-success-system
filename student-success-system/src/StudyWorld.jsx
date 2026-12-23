@@ -15,6 +15,8 @@ const places = [
   { id:'garden', name:'Study Garden', icon:Leaf }
 ]
 
+const countLabel = (n, noun) => n + ' ' + noun + (n===1?'':'s')
+
 function Level({ stats }) {
   const {xp,level,target} = stats
   return <div className="world-level">
@@ -134,6 +136,10 @@ export function StudyWorld({ctx}){
   const [info,setInfo]=useState(false)
   const {name,icon:Icon}=places.find(p=>p.id===selected)
   const {stats,go,timer,world}=ctx
+  const inSession=timer.running || (timer.seconds>0 && timer.seconds<timer.minutes*60)
+  const duration=inSession
+    ? (timer.running?'In focus · ':'Paused · ')+formatClock(timer.seconds)
+    : timer.minutes+' min'
   const ref=useRef(null)
   const close=useRef(null)
   useEffect(()=>{
@@ -159,15 +165,15 @@ export function StudyWorld({ctx}){
           <h2><Icon size={26}/>{name}</h2>
           {selected==='library'?<>
             <p>{ctx.subject || 'Choose a study topic in the room'}</p>
-            <div className="destination-info">{timer.running?'In focus · '+formatClock(timer.seconds):timer.minutes+' min'}<b>+{focusXP(timer.minutes)} XP</b></div>
-            <button className="world-action" onClick={()=>{ctx.openRoom()}}>{timer.running?'Return to session':'Enter library'} <ArrowRight size={19}/></button>
+            <div className="destination-info">{duration}<b>+{focusXP(timer.minutes)} XP</b></div>
+            <button className="world-action" onClick={ctx.openRoom}>{inSession?'Return to session':'Enter library'} <ArrowRight size={19}/></button>
           </>:selected==='lab'?<>
-            <p>{stats.correct} correct reviews · {stats.topics} exam topics complete</p>
+            <p>{countLabel(stats.correct,'correct review')} · {countLabel(stats.topics,'exam topic')} complete</p>
             <div className="destination-info">Per correct card <b>+5 XP</b></div>
             <button className="world-action" onClick={()=>go('Flashcards')}>Practice cards <ArrowRight size={19}/></button>
             <button className="map-link" onClick={()=>go('Exams')}>Plan an exam</button>
           </>:<>
-            <p>{stats.completed} tasks complete · {stats.checks} habit check-ins</p>
+            <p>{countLabel(stats.completed,'task')} complete · {countLabel(stats.checks,'habit check-in')}</p>
             <div className="destination-info">Per habit check-in <b>+10 XP</b></div>
             <button className="world-action" onClick={()=>go('Goals & habits')}>Grow your habits <ArrowRight size={19}/></button>
             <button className="map-link" onClick={()=>go('Tasks')}>Open tasks</button>
@@ -309,7 +315,7 @@ export function FocusRoom({ctx}){
     </div>
     <div className="room-foot">
       <SoundBar frame={frame}/>
-      <small>{ctx.study.activity[ctx.today]?.minutes||0} minutes focused today · Keep this tab open</small>
+      <small>{countLabel(ctx.study.activity[ctx.today]?.minutes||0,'minute')} focused today · Keep this tab open</small>
     </div>
   </main>
 }
